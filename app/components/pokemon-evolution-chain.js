@@ -9,7 +9,6 @@ function getSpeciesIdFromUrl(url) {
     if (!url) { return null; }
 
     const matches = url.match(/\/pokemon-species\/(\d+)\//) ||
-        url.match(/\/pokemon-form\/(\d+)\//) ||
         url.match(/\/pokemon\/(\d+)\//);
 
     return matches ? parseInt(matches[1], 10) : null;
@@ -24,10 +23,15 @@ function parseSingleEvolutionDetail(details) {
     const capitalizeWords = (str) =>
         str ? str.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : '';
 
+    if (trigger === 'trade') {
+        conditions.push('Trade');
+    }
+
     const detailRules = [
         [details.min_level, `Lvl ${details.min_level}`],
         [details.item, `Use ${capitalizeWords(details.item?.name)}`],
         [details.held_item, `holding ${capitalizeWords(details.held_item?.name)}`],
+        [details.trade_species, `for ${capitalizeWords(details.trade_species?.name)}`],
         [details.known_move, `knows ${capitalizeWords(details.known_move?.name)}`],
         [details.known_move_type, `knows ${capitalizeWords(details.known_move_type?.name)}-type move`],
         [
@@ -41,6 +45,8 @@ function parseSingleEvolutionDetail(details) {
         [details.min_happiness, 'High Friendship'],
         [details.min_beauty, 'High Beauty'],
         [details.min_affection, 'High Affection'],
+        [details.gender === 1, 'Female'],
+        [details.gender === 2, 'Male'],
         [
             details.time_of_day,
             details.time_of_day === 'day'
@@ -75,19 +81,9 @@ function parseSingleEvolutionDetail(details) {
     if (trigger === 'level-up') {
         if (conditions.length === 0) { return 'Level Up'; }
     } else if (trigger === 'use-item') {
-        if (details.item) { conditions.push(`${capitalizeWords(details.item.name)}`); }
-
-        if (details.gender === 1) { conditions.push('Female'); }
-
-        if (details.gender === 2) { conditions.push('Male'); }
-
-        if (details.time_of_day) { conditions.push(details.time_of_day === 'day' ? 'Day' : (details.time_of_day === 'night' ? 'Night' : (details.time_of_day === 'full-moon' ? 'Full Moon' : capitalizeWords(details.time_of_day)))); }
+        if (conditions.length === 0) { return 'Use Item'; }
     } else if (trigger === 'trade') {
-        conditions.push('Trade');
-
-        if (details.held_item) { conditions.push(`holding ${capitalizeWords(details.held_item.name)}`); }
-
-        if (details.trade_species) { conditions.push(`for ${capitalizeWords(details.trade_species.name)}`); }
+        // 'Trade' and any held_item / trade_species are already added above
     } else if (trigger === 'shed') {
         return 'Lvl 20, empty slot & Poke Ball';
     } else if (trigger === 'spin') {
@@ -171,21 +167,27 @@ export default function PokemonEvolutionChain(props) {
 
         if (detail?.evolved_pokemon_form?.name) {
             const formName = detail.evolved_pokemon_form.name;
-            const matchesRegion = !activeRegion || formName.includes(activeRegion);
-            const reqMatches = !detail.required_pokemon_form?.name ||
-                !activeRegion ||
-                detail.required_pokemon_form.name.includes(activeRegion);
+            const speciesForms = EVOLUTION_FORMS_REGISTRY[childSpeciesName];
+            const registryEntry = speciesForms
+                ? Object.entries(speciesForms).find(([, reg]) => reg.name === formName)
+                : null;
 
-            if (matchesRegion && reqMatches) {
-                const formId = getSpeciesIdFromUrl(detail.evolved_pokemon_form.url) || baseId;
+            if (registryEntry) {
+                const [formRegion, reg] = registryEntry;
+                const matchesRegion = !activeRegion || formRegion === activeRegion;
+                const reqMatches = !detail.required_pokemon_form?.name ||
+                    !activeRegion ||
+                    detail.required_pokemon_form.name.includes(activeRegion);
 
-                return {
-                    name: formName,
-                    displayName: formatDisplayName(formName),
-                    id: formId,
-                    urlName: formName,
-                    href: `/pokemons/${childSpeciesName}?form=${formName}`
-                };
+                if (matchesRegion && reqMatches) {
+                    return {
+                        name: reg.name,
+                        displayName: reg.displayName,
+                        id: reg.id,
+                        urlName: reg.name,
+                        href: `/pokemons/${childSpeciesName}?form=${reg.name}`
+                    };
+                }
             }
         }
 

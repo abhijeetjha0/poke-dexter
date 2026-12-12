@@ -320,7 +320,7 @@ describe('PokemonEvolutionChain Component', () => {
                         evolves_to: []
                     },
                     {
-                        species: { name: 'rattata', url: 'https://pokeapi.co/api/v2/pokemon-species/19/' },
+                        species: { name: 'raticate', url: 'https://pokeapi.co/api/v2/pokemon-species/20/' },
                         evolution_details: [
                             {
                                 trigger: { name: 'level-up' },
@@ -351,7 +351,135 @@ describe('PokemonEvolutionChain Component', () => {
         expect(screen.getByText(/Full Moon/)).toBeInTheDocument();
         expect(screen.getByText(/Nature: Hardy\/Brave/)).toBeInTheDocument();
         expect(screen.getByText(/in Hisui/)).toBeInTheDocument();
-        expect(screen.getByText('raticate alola')).toBeInTheDocument();
+        expect(screen.getByText('Alolan Raticate')).toBeInTheDocument();
+        expect(screen.getByAltText('Alolan Raticate')).toHaveAttribute(
+            'src',
+            expect.stringMatching(/(\/|%2F)10092\.png/)
+        );
+    });
+
+    test('collapses cosmetic evolved_pokemon_form variants like Floette and preserves correct sprites', () => {
+        const floetteColors = ['red', 'yellow', 'orange', 'blue', 'white'];
+        const floetteChain = {
+            chain: {
+                species: { name: 'flabebe', url: 'https://pokeapi.co/api/v2/pokemon-species/669/' },
+                evolves_to: [
+                    {
+                        species: { name: 'floette', url: 'https://pokeapi.co/api/v2/pokemon-species/670/' },
+                        evolution_details: floetteColors.map((color, idx) => ({
+                            trigger: { name: 'level-up' },
+                            min_level: 19,
+                            required_pokemon_form: {
+                                name: `flabebe-${color}`,
+                                url: `https://pokeapi.co/api/v2/pokemon-form/${idx === 0 ? 669 : 10102 + idx}/`
+                            },
+                            evolved_pokemon_form: {
+                                name: `floette-${color}`,
+                                url: `https://pokeapi.co/api/v2/pokemon-form/${idx === 0 ? 670 : 10106 + idx}/`
+                            }
+                        })),
+                        evolves_to: [
+                            {
+                                species: { name: 'florges', url: 'https://pokeapi.co/api/v2/pokemon-species/671/' },
+                                evolution_details: floetteColors.map((color, idx) => ({
+                                    trigger: { name: 'use-item' },
+                                    item: { name: 'shiny-stone' },
+                                    required_pokemon_form: {
+                                        name: `floette-${color}`,
+                                        url: `https://pokeapi.co/api/v2/pokemon-form/${idx === 0 ? 670 : 10106 + idx}/`
+                                    },
+                                    evolved_pokemon_form: {
+                                        name: `florges-${color}`,
+                                        url: `https://pokeapi.co/api/v2/pokemon-form/${idx === 0 ? 671 : 10110 + idx}/`
+                                    }
+                                })),
+                                evolves_to: []
+                            }
+                        ]
+                    }
+                ]
+            }
+        };
+
+        render(<PokemonEvolutionChain
+            {...mockProps}
+            name="floette"
+            activeVariety={{ name: 'floette' }}
+            evolutionChainData={floetteChain}
+        />);
+
+        expect(screen.getAllByText('flabebe')).toHaveLength(1);
+        expect(screen.getAllByText('floette')).toHaveLength(1);
+        expect(screen.getAllByText('florges')).toHaveLength(1);
+        expect(screen.getByAltText('floette')).toHaveAttribute(
+            'src',
+            expect.stringMatching(/(\/|%2F)670\.png/)
+        );
+        expect(screen.getByAltText('florges')).toHaveAttribute(
+            'src',
+            expect.stringMatching(/(\/|%2F)671\.png/)
+        );
+        expect(screen.getByText('Lvl 19')).toBeInTheDocument();
+        expect(screen.getByText('Use Shiny Stone')).toBeInTheDocument();
+    });
+
+    test('does not repeat item names, held items, or time of day for Steelix and similar evolutions', () => {
+        const itemAndTradeChain = {
+            chain: {
+                species: { name: 'onix', url: 'https://pokeapi.co/api/v2/pokemon-species/95/' },
+                evolves_to: [
+                    {
+                        species: { name: 'steelix', url: 'https://pokeapi.co/api/v2/pokemon-species/208/' },
+                        evolution_details: [
+                            { trigger: { name: 'trade' }, held_item: { name: 'metal-coat' } },
+                            { trigger: { name: 'use-item' }, item: { name: 'metal-coat' } }
+                        ],
+                        evolves_to: []
+                    },
+                    {
+                        species: { name: 'ursaluna', url: 'https://pokeapi.co/api/v2/pokemon-species/901/' },
+                        evolution_details: [
+                            { trigger: { name: 'use-item' }, item: { name: 'peat-block' }, time_of_day: 'full-moon' }
+                        ],
+                        evolves_to: []
+                    },
+                    {
+                        species: { name: 'gallade', url: 'https://pokeapi.co/api/v2/pokemon-species/475/' },
+                        evolution_details: [
+                            { trigger: { name: 'use-item' }, item: { name: 'dawn-stone' }, gender: 2 }
+                        ],
+                        evolves_to: []
+                    },
+                    {
+                        species: { name: 'vespiquen', url: 'https://pokeapi.co/api/v2/pokemon-species/416/' },
+                        evolution_details: [
+                            { trigger: { name: 'level-up' }, min_level: 21, gender: 1 }
+                        ],
+                        evolves_to: []
+                    },
+                    {
+                        species: { name: 'generic-item-evo', url: 'https://pokeapi.co/api/v2/pokemon-species/9998/' },
+                        evolution_details: [
+                            { trigger: { name: 'use-item' } }
+                        ],
+                        evolves_to: []
+                    }
+                ]
+            }
+        };
+
+        render(<PokemonEvolutionChain
+            {...mockProps}
+            name="steelix"
+            activeVariety={{ name: 'steelix' }}
+            evolutionChainData={itemAndTradeChain}
+        />);
+
+        expect(screen.getByText('Trade + holding Metal Coat / Use Metal Coat')).toBeInTheDocument();
+        expect(screen.getByText('Use Peat Block + Full Moon')).toBeInTheDocument();
+        expect(screen.getByText('Use Dawn Stone + Male')).toBeInTheDocument();
+        expect(screen.getByText('Lvl 21 + Female')).toBeInTheDocument();
+        expect(screen.getByText('Use Item')).toBeInTheDocument();
     });
 
     test('handles collapse toggle', () => {
