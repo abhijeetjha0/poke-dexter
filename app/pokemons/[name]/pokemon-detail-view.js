@@ -33,6 +33,7 @@ const VERSION_NAMES = {
     'brilliant-diamond': 'Brilliant Diamond', 'shining-pearl': 'Shining Pearl',
     'legends-arceus': 'Legends: Arceus',
     'scarlet': 'Scarlet', 'violet': 'Violet',
+    'legends-za': 'Legends: Z-A',
 };
 
 export default function PokemonDetailView(props) {
