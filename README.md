@@ -87,7 +87,7 @@ PokeDexter is built on a robust, high-performance stack:
 
 ### Prerequisites
 
-*   **Node.js**: `>=24.12.0` (managed via `.nvmrc`)
+*   **Node.js**: `>=24.22.1` (managed via `.nvmrc`)
 *   **npm**: Standard Node.js package manager
 
 > **Note**: We highly recommend using the Node Version Manager (`nvm`) to switch to the project's specified version by running `nvm use`.
